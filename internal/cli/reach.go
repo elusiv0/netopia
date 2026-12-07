@@ -4,19 +4,20 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/elusiv0/netopia/internal/app"
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/spf13/cobra"
 )
 
 type ReachFlags struct {
-	src   string
-	dst   string
-	proto string
-	port  int
+	Src   string
+	Dst   string
+	Proto string
+	Port  int
 }
 
 // NewReachCommand - иницилиация команды проверки доступности src -> dst
-func NewReachCommand() (*cobra.Command, error) {
+func NewReachCommand(app *app.App) (*cobra.Command, error) {
 	opts := &ReachFlags{}
 
 	cmd := &cobra.Command{
@@ -29,16 +30,16 @@ func NewReachCommand() (*cobra.Command, error) {
 				return err
 			}
 
-			return handleReachCommand(opts)
+			return handleReachCommand(app, opts)
 		},
 	}
 
 	flags := cmd.Flags()
 
-	flags.StringVar(&opts.src, "src", "", "Source IPv4 address")
-	flags.StringVar(&opts.dst, "dst", "", "Destination IPv4 address")
-	flags.StringVar(&opts.proto, "proto", "", "Protocol (tcp or udp)")
-	flags.IntVar(&opts.port, "port", 0, "Destination port")
+	flags.StringVar(&opts.Src, "src", "", "Source IPv4 address")
+	flags.StringVar(&opts.Dst, "dst", "", "Destination IPv4 address")
+	flags.StringVar(&opts.Proto, "proto", "", "Protocol (tcp or udp)")
+	flags.IntVar(&opts.Port, "port", 0, "Destination port")
 
 	if err := markRequired(cmd, "src", "dst", "proto", "port"); err != nil {
 		return nil, fmt.Errorf("markRequired: %w", err)
@@ -48,10 +49,20 @@ func NewReachCommand() (*cobra.Command, error) {
 }
 
 // handleReachCommand - хэндлер reach
-func handleReachCommand(opts *ReachFlags) error {
-	// анимлементед пока что
+func handleReachCommand(app *app.App, opts *ReachFlags) error {
+	packet, err := mapReachFlagsToPacket(opts)
+	if err != nil {
+		return fmt.Errorf("map reach flags to packet: %w", err)
+	}
 
-	fmt.Print(opts)
+	result, err := app.Reach(packet)
+	if err != nil {
+		return fmt.Errorf("check packet reachability: %w", err)
+	}
+
+	fmt.Printf("Status: %s\n", result.Status)
+	fmt.Printf("Path: %v\n", result.Path)
+
 	return nil
 }
 
@@ -62,26 +73,26 @@ var supportedProtocols = []interface{}{
 
 // validateReachOptions - валидация флагов переданных
 func validateReachOptions(opts *ReachFlags) error {
-	opts.proto = strings.ToLower(opts.proto)
+	opts.Proto = strings.ToLower(opts.Proto)
 
 	return validation.ValidateStruct(opts,
 		validation.Field(
-			&opts.src,
+			&opts.Src,
 			validation.Required,
 			validation.By(validateIPv4),
 		),
 		validation.Field(
-			&opts.dst,
+			&opts.Dst,
 			validation.Required,
 			validation.By(validateIPv4),
 		),
 		validation.Field(
-			&opts.proto,
+			&opts.Proto,
 			validation.Required,
 			validation.In(supportedProtocols...),
 		),
 		validation.Field(
-			&opts.port,
+			&opts.Port,
 			validation.Required,
 			validation.Min(1),
 			validation.Max(65535),

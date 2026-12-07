@@ -3,11 +3,12 @@ package cli
 import (
 	"fmt"
 
+	"github.com/elusiv0/netopia/internal/app"
 	"github.com/spf13/cobra"
 )
 
 // NewRootCommand - рут команда
-func NewRootCommand() (*cobra.Command, error) {
+func NewRootCommand(app *app.App) (*cobra.Command, error) {
 	rootCmd := &cobra.Command{
 		Use:           "netprobe",
 		Short:         "Network analysis and diagnostics toolkit",
@@ -15,7 +16,7 @@ func NewRootCommand() (*cobra.Command, error) {
 		SilenceErrors: true,
 	}
 
-	reachCmd, err := NewReachCommand()
+	reachCmd, err := NewReachCommand(app)
 	if err != nil {
 		return nil, fmt.Errorf("create reach command: %w", err)
 	}
