@@ -30,7 +30,7 @@ func NewReachCommand(app *app.App) (*cobra.Command, error) {
 				return err
 			}
 
-			return handleReachCommand(app, opts)
+			return handleReachCommand(cmd, app, opts)
 		},
 	}
 
@@ -49,7 +49,11 @@ func NewReachCommand(app *app.App) (*cobra.Command, error) {
 }
 
 // handleReachCommand - хэндлер reach
-func handleReachCommand(app *app.App, opts *ReachFlags) error {
+func handleReachCommand(
+	cmd *cobra.Command,
+	app *app.App,
+	opts *ReachFlags,
+) error {
 	packet, err := mapReachFlagsToPacket(opts)
 	if err != nil {
 		return fmt.Errorf("map reach flags to packet: %w", err)
@@ -60,8 +64,8 @@ func handleReachCommand(app *app.App, opts *ReachFlags) error {
 		return fmt.Errorf("check packet reachability: %w", err)
 	}
 
-	fmt.Printf("Status: %s\n", result.Status)
-	fmt.Printf("Path: %v\n", result.Path)
+	cmd.Printf("Status: %s\n", result.Status)
+	cmd.Printf("Path: %v\n", result.Path)
 
 	return nil
 }
